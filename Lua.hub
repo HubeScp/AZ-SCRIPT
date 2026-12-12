@@ -1,0 +1,360 @@
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local lp = Players.LocalPlayer
+
+local NetRay = RS:WaitForChild("NetRayRemotes")
+local CastSkill = NetRay:WaitForChild("CastSkill_RF")
+local WeaponSkill = NetRay:WaitForChild("WeaponSkill_RF")
+local Quests = NetRay:WaitForChild("Quests_RF")
+
+local ALTURA_VOO = 40
+local VELOCIDADE_VOO = 50
+local DISTANCIA_BOSS = 15 
+
+local QUESTS_LIST = {
+    { Nome = "SlushAndSlime", Buffer = "\209\002\000@\002Id@\rSlushAndSlime@\006Action@\004Take" },
+}
+local questAtualIndex = 1
+
+local SKILLS_CAST = {
+    "\209\002\000@\006Action@\004Cast@\005Skill@\006KiHeal",
+    "\209\002\000@\006Action@\004Cast@\005Skill@\tLimitless",
+    "\209\002\000@\006Action@\004Cast@\005Skill@\005Parry",
+    "\209\002\000@\006Action@\004Cast@\005Skill@\005Blitz"
+}
+local SKILLS_ARMA = {
+    "\209\001\000@\005Skill@\tRisingSun",
+    "\209\001\000@\005Skill@\015ThousandThrusts"
+}
+
+local autoQuestLigado = false
+local autoSkillLigado = false
+local autoAttackLigado = false
+local autoBossLigado = false
+local autoMinibossLigado = false
+local bv, bg, attachment, flyConn
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "AscendiaHub_" .. math.random(1000, 9999)
+gui.ResetOnSpawn = false
+gui.Parent = lp:WaitForChild("PlayerGui")
+
+local floatBtn = Instance.new("TextButton")
+floatBtn.Size = UDim2.new(0, 50, 0, 50)
+floatBtn.Position = UDim2.new(0, 10, 0, 300)
+floatBtn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+floatBtn.Text = ""
+floatBtn.Active = true
+floatBtn.Draggable = true
+floatBtn.Parent = gui
+Instance.new("UICorner", floatBtn).CornerRadius = UDim.new(1, 0)
+
+local gradient = Instance.new("UIGradient")
+gradient.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 150, 255)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 30, 30))
+})
+gradient.Rotation = 45
+gradient.Parent = floatBtn
+
+floatBtn.Image = "rbxassetid://6031280882"
+floatBtn.ImageColor3 = Color3.fromRGB(255, 255, 255)
+
+local uiStroke = Instance.new("UIStroke")
+uiStroke.Color = Color3.fromRGB(255, 255, 255)
+uiStroke.Thickness = 2
+uiStroke.Parent = floatBtn
+
+local main = Instance.new("Frame")
+main.Size = UDim2.new(0, 260, 0, 360)
+main.Position = UDim2.new(0, 65, 0, 150)
+main.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
+main.BorderSizePixel = 0
+main.Active = true
+main.Draggable = true
+main.Visible = false
+main.Parent = gui
+Instance.new("UICorner", main).CornerRadius = UDim.new(0, 8)
+
+floatBtn.MouseButton1Click:Connect(function()
+    main.Visible = not main.Visible
+    if main.Visible then
+        floatBtn.Image = "rbxassetid://6031091004"
+    else
+        floatBtn.Image = "rbxassetid://6031280882"
+    end
+end)
+
+local topBar = Instance.new("Frame")
+topBar.Size = UDim2.new(1, 0, 0, 35)
+topBar.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
+topBar.BorderSizePixel = 0
+topBar.Parent = main
+Instance.new("UICorner", topBar).CornerRadius = UDim.new(0, 8)
+
+local titulo = Instance.new("TextLabel")
+titulo.Size = UDim2.new(1, -40, 1, 0)
+titulo.Position = UDim2.new(0, 10, 0, 0)
+titulo.BackgroundTransparency = 1
+titulo.Text = "ASCENDIA HUB"
+titulo.TextColor3 = Color3.fromRGB(200, 200, 255)
+titulo.Font = Enum.Font.GothamBold
+titulo.TextSize = 16
+titulo.TextXAlignment = Enum.TextXAlignment.Left
+titulo.Parent = topBar
+
+local btnFecharMenu = Instance.new("TextButton")
+btnFecharMenu.Size = UDim2.new(0, 25, 0, 25)
+btnFecharMenu.Position = UDim2.new(1, -30, 0, 5)
+btnFecharMenu.BackgroundColor3 = Color3.fromRGB(60, 30, 30)
+btnFecharMenu.Text = "X"
+btnFecharMenu.TextColor3 = Color3.fromRGB(255, 100, 100)
+btnFecharMenu.Font = Enum.Font.GothamBold
+btnFecharMenu.TextSize = 14
+btnFecharMenu.Parent = topBar
+btnFecharMenu.MouseButton1Click:Connect(function() 
+    main.Visible = false 
+    floatBtn.Image = "rbxassetid://6031280882"
+end)
+
+local conteudo = Instance.new("Frame")
+conteudo.Size = UDim2.new(1, -10, 1, -45)
+conteudo.Position = UDim2.new(0, 5, 0, 40)
+conteudo.BackgroundTransparency = 1
+conteudo.Parent = main
+
+local function criarToggle(txt, y, callback, estadoInicial)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1, 0, 0, 35)
+    btn.Position = UDim2.new(0, 0, 0, y)
+    btn.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
+    btn.Text = txt .. (estadoInicial and " [ON]" or " [OFF]")
+    btn.TextColor3 = estadoInicial and Color3.fromRGB(100, 255, 100) or Color3.fromRGB(200, 200, 200)
+    btn.Font = Enum.Font.GothamBold
+    btn.TextSize = 13
+    btn.Parent = conteudo
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
+    
+    local estado = estadoInicial
+    btn.MouseButton1Click:Connect(function()
+        estado = not estado
+        btn.Text = txt .. (estado and " [ON]" or " [OFF]")
+        btn.TextColor3 = estado and Color3.fromRGB(100, 255, 100) or Color3.fromRGB(200, 200, 200)
+        if callback then callback(estado) end
+    end)
+    return btn
+end
+
+local btnQuest = Instance.new("TextButton")
+btnQuest.Size = UDim2.new(1, 0, 0, 35)
+btnQuest.Position = UDim2.new(0, 0, 0, 10)
+btnQuest.BackgroundColor3 = Color3.fromRGB(50, 50, 80)
+btnQuest.Text = "Quest: " .. QUESTS_LIST[questAtualIndex].Nome
+btnQuest.TextColor3 = Color3.new(1,1,1)
+btnQuest.Font = Enum.Font.GothamBold
+btnQuest.TextSize = 13
+btnQuest.Parent = conteudo
+Instance.new("UICorner", btnQuest).CornerRadius = UDim.new(0, 6)
+btnQuest.MouseButton1Click:Connect(function()
+    questAtualIndex = questAtualIndex + 1
+    if questAtualIndex > #QUESTS_LIST then questAtualIndex = 1 end
+    btnQuest.Text = "Quest: " .. QUESTS_LIST[questAtualIndex].Nome
+end)
+
+local function pararVoo()
+    if flyConn then flyConn:Disconnect() flyConn = nil end
+    if bv then bv:Destroy() bv = nil end
+    if bg then bg:Destroy() bg = nil end
+    if attachment then attachment:Destroy() attachment = nil end
+    
+    local char = lp.Character
+    if char then
+        local hum = char:FindFirstChildOfClass("Humanoid")
+        if hum then hum.PlatformStand = false end
+        local root = char:FindFirstChild("HumanoidRootPart")
+        if root then root.AssemblyLinearVelocity = Vector3.zero end
+        for _, v in pairs(char:GetDescendants()) do
+            if v:IsA("BasePart") then v.CanCollide = true end
+        end
+    end
+end
+
+local function iniciarVoo()
+    local char = lp.Character
+    if not char then return end
+    local root = char:FindFirstChild("HumanoidRootPart")
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    if not root or not hum then return end
+
+    hum.PlatformStand = true
+    root.CFrame = root.CFrame + Vector3.new(0, 5, 0)
+
+    attachment = Instance.new("Attachment")
+    attachment.Parent = root
+
+    bv = Instance.new("LinearVelocity")
+    bv.Attachment0 = attachment
+    bv.MaxForce = math.huge
+    bv.VectorVelocity = Vector3.zero
+    bv.RelativeTo = Enum.ActuatorRelativeTo.World
+    bv.Parent = root
+
+    bg = Instance.new("BodyGyro")
+    bg.MaxTorque = Vector3.new(9e9, 9e9, 9e9)
+    bg.P = 9e4
+    bg.CFrame = root.CFrame
+    bg.Parent = root
+
+    flyConn = RunService.RenderStepped:Connect(function()
+        if not autoQuestLigado and not autoBossLigado and not autoMinibossLigado then return end
+        if not root.Parent then return end
+        
+        for _, v in pairs(char:GetDescendants()) do
+            if v:IsA("BasePart") then v.CanCollide = false end
+        end
+        
+        local cam = workspace.CurrentCamera
+        local dir = hum.MoveDirection
+        local v = Vector3.zero
+        
+        if dir.Magnitude > 0 then v = cam.CFrame:VectorToWorldSpace(dir) end
+        
+        local subida = (ALTURA_VOO - root.Position.Y) * 5
+        bv.VectorVelocity = (v * VELOCIDADE_VOO) + Vector3.new(0, subida, 0)
+        bg.CFrame = cam.CFrame
+    end)
+end
+
+local function getClosestTarget(modo)
+    local closest, shortestDist = nil, math.huge
+    local char = lp.Character
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    if not root then return nil end
+
+    for _, obj in ipairs(workspace:GetDescendants()) do
+        if obj:IsA("Model") and obj ~= char then
+            local hum = obj:FindFirstChildOfClass("Humanoid")
+            local enemyRoot = obj:FindFirstChild("HumanoidRootPart")
+            
+            if hum and enemyRoot and hum.Health > 0 and not Players:GetPlayerFromCharacter(obj) then
+                local isTarget = false
+                local nomeMin = string.lower(obj.Name)
+                local hp = hum.MaxHealth
+                
+                if modo == "Boss" then
+                    if string.find(nomeMin, "boss") or string.find(nomeMin, "king") or string.find(nomeMin, "lord") or hp >= 5000 then
+                        isTarget = true
+                    end
+                elseif modo == "Miniboss" then
+                    if string.find(nomeMin, "miniboss") or string.find(nomeMin, "elite") or (hp >= 500 and hp < 5000) then
+                        isTarget = true
+                    end
+                end
+                
+                if isTarget then
+                    local dist = (root.Position - enemyRoot.Position).Magnitude
+                    if dist < shortestDist and dist < 500 then
+                        shortestDist = dist
+                        closest = enemyRoot
+                    end
+                end
+            end
+        end
+    end
+    return closest
+end
+
+task.spawn(function()
+    while true do
+        task.wait(0.5)
+        local char = lp.Character
+        local root = char and char:FindFirstChild("HumanoidRootPart")
+        if root then
+            local target = nil
+            if autoBossLigado then target = getClosestTarget("Boss")
+            elseif autoMinibossLigado then target = getClosestTarget("Miniboss") end
+            
+            if target then
+                local dist = (root.Position - target.Position).Magnitude
+                if dist > DISTANCIA_BOSS then
+                    root.CFrame = target.CFrame * CFrame.new(0, DISTANCIA_BOSS, 0)
+                end
+            end
+        end
+    end
+end)
+
+task.spawn(function()
+    while true do
+        task.wait(math.random(120, 180) / 10)
+        if autoQuestLigado then
+            local bufferQuest = QUESTS_LIST[questAtualIndex].Buffer
+            pcall(function() Quests:InvokeServer(buffer.fromstring(bufferQuest)) end)
+        end
+    end
+end)
+
+task.spawn(function()
+    while true do
+        task.wait(math.random(80, 150) / 100)
+        if autoSkillLigado then
+            if math.random(1, 100) <= 70 then
+                pcall(function() WeaponSkill:InvokeServer(buffer.fromstring(SKILLS_ARMA[math.random(1, #SKILLS_ARMA)])) end)
+            end
+            task.wait(math.random(10, 20) / 100)
+            if math.random(1, 100) <= 80 then
+                pcall(function() CastSkill:InvokeServer(buffer.fromstring(SKILLS_CAST[math.random(1, #SKILLS_CAST)])) end)
+            end
+        end
+    end
+end)
+
+task.spawn(function()
+    while true do
+        task.wait(0.3)
+        if autoAttackLigado then
+            local char = lp.Character
+            if char then
+                local tool = char:FindFirstChildOfClass("Tool")
+                if tool then pcall(function() tool:Activate() end) end
+            end
+        end
+    end
+end)
+
+criarToggle("Auto Quest (Fly+Noclip)", 55, function(v) 
+    autoQuestLigado = v
+    if v then iniciarVoo() else if not autoBossLigado and not autoMinibossLigado then pararVoo() end end
+end, autoQuestLigado)
+
+criarToggle("Auto Skill", 100, function(v) autoSkillLigado = v end, autoSkillLigado)
+criarToggle("Auto Attack", 145, function(v) autoAttackLigado = v end, autoAttackLigado)
+
+criarToggle("Auto Boss (Teleporte)", 195, function(v) 
+    autoBossLigado = v
+    if v then autoMinibossLigado = false autoQuestLigado = false iniciarVoo() elseif not autoMinibossLigado then pararVoo() end
+end, autoBossLigado)
+
+criarToggle("Auto Miniboss (Teleporte)", 240, function(v) 
+    autoMinibossLigado = v
+    if v then autoBossLigado = false autoQuestLigado = false iniciarVoo() elseif not autoBossLigado then pararVoo() end
+end, autoMinibossLigado)
+
+lp.CharacterAdded:Connect(function()
+    autoQuestLigado = false
+    autoSkillLigado = false
+    autoAttackLigado = false
+    autoBossLigado = false
+    autoMinibossLigado = false
+    pararVoo()
+    
+    for _, v in ipairs(conteudo:GetChildren()) do
+        if v:IsA("TextButton") then
+            if v.Text:match("%[ON%]") then
+                v.Text = string.gsub(v.Text, " %[ON%]", " [OFF]")
+                v.TextColor3 = Color3.fromRGB(200, 200, 200)
+            end
+        end
+    end
+end)
